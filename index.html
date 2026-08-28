@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <!-- ✅ ПРАВИЛЬНОЕ ПОДКЛЮЧЕНИЕ SDK -->
+  <script src="https://yandex.ru/games/sdk/v2"></script>
+  <!-- ИНИЦИАЛИЗАЦИЯ SDK ВЫПОЛНЯЕТСЯ СРАЗУ ПОСЛЕ ЗАГРУЗКИ СКРИПТА -->
+  <script>
+    (function initSDK() {
+      if (typeof YaGames !== 'undefined') {
+        YaGames.init()
+          .then(ysdk => {
+            window.ysdk = ysdk; // для доступа из других частей игры
+            console.log('[SDK] Инициализация успешна');
+            if (ysdk.features && ysdk.features.GameplayAPI) {
+              ysdk.features.GameplayAPI.start()
+                .then(() => console.log('[SDK] GameplayAPI.start() выполнен'))
+                .catch(e => console.warn('[SDK] GameplayAPI.start() не удался:', e));
+            }
+          })
+          .catch(e => console.error('[SDK] Ошибка инициализации:', e));
+      } else {
+        console.warn('[SDK] YaGames не определён — игра запущена вне Яндекс Игр');
+      }
+    })();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍔 Burger Clicker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== ВСЕ СТИЛИ ОСТАЮТСЯ БЕЗ ИЗМЕНЕНИЙ ===== */
+    :root {
+      --bg:       #100500;
+      --panel:    #1c0900;
+      --panel2:   #241000;
+      --border:   rgba(255,140,0,0.18);
+      --orange:   #ff7300;
+      --yellow:   #ffd000;
+      --green:    #31d45a;
+      --gold:     #ffc800;
+      --text:     #fff5e0;
+      --muted:    #a07040;
+      --red:      #ff4444;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html, body {
+      height: 100%;
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,140,0,0.35); border-radius: 4px; }
+
+    #topbar {
+      height: 54px;
+      background: linear-gradient(90deg, #180800 0%, #2a1200 50%, #180800 100%);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 16px;
+      box-shadow: 0 2px 20px rgba(255,115,0,0.25);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 50;
+    }
+
+    .top-logo {
+      font-family: 'Fredoka One', cursive;
+      font-size: 22px;
+      color: var(--yellow);
+      text-shadow: 0 2px 0 #7a4a00, 0 0 18px rgba(255,210,0,0.4);
+      white-space: nowrap;
+    }
+
+    .top-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .top-stat {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255,115,0,0.1);
+      border: 1px solid rgba(255,115,0,0.25);
+      border-radius: 10px;
+      padding: 5px 13px;
+      white-space: nowrap;
+    }
+    .top-stat .label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .top-stat .value { font-size: 15px; font-weight: 900; color: var(--yellow); }
+
+    .top-spacer { flex: 1; }
+
+    #shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    #columns {
+      display: grid;
+      grid-template-columns: 260px 1fr 280px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 13px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 15px;
+      color: var(--yellow);
+      letter-spacing: .5px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .panel-subtitle {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    #left-panel {
+      border-right: 1px solid var(--border);
+    }
+
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px 0;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      background: rgba(255,115,0,0.08);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      color: var(--muted);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 6px 4px;
+      cursor: pointer;
+      transition: all .2s;
+      text-align: center;
+      letter-spacing: .3px;
+    }
+    .tab-btn.active {
+      background: rgba(255,200,0,0.12);
+      border-color: rgba(255,200,0,0.35);
+      color: var(--yellow);
+    }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .upg-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: border-color .2s, transform .15s, box-shadow .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .upg-card::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(120deg, rgba(255,180,0,0.07) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .upg-card:hover:not(.upg-locked):not(.upg-bought)::after { opacity: 1; }
+    .upg-card:hover:not(.upg-locked):not(.upg-bought) {
+      border-color: rgba(255,160,0,0.5);
+      transform: translateX(3px);
+      box-shadow: -3px 0 0 var(--orange), 0 4px 16px rgba(255,115,0,0.2);
+    }
+    .upg-card:active:not(.upg-locked):not(.upg-bought) { transform: scale(.97); }
+
+    .upg-card.upg-locked { opacity: .35; cursor: not-allowed; }
+    .upg-card.upg-bought {
+      border-color: rgba(49,212,90,0.3);
+      background: rgba(10,40,10,0.6);
+      cursor: default;
+    }
+    .upg-card.upg-can {
+      border-color: rgba(255,200,0,0.5);
+      box-shadow: 0 0 0 1px rgba(255,200,0,0.15);
+    }
+
+    .upg-icon { font-size: 24px; flex-shrink: 0; line-height: 1; }
+    .upg-body { flex: 1; min-width: 0; }
+    .upg-name { font-size: 12px; font-weight: 800; color: #fff; line-height: 1.2; }
+    .upg-desc { font-size: 10px; color: #cc9060; margin-top: 1px; line-height: 1.3; }
+    .upg-price {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--yellow);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .upg-price.bought-label { color: var(--green); }
+    .upg-tag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      letter-spacing: .3px;
+    }
+    .tag-click  { background: rgba(255,100,0,.25); color: #ffaa60; }
+    .tag-mult   { background: rgba(80,120,255,.2);  color: #80aaff; }
+    .tag-global { background: rgba(200,0,255,.2);   color: #dd88ff; }
+
+    .ach-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .ach-card {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color .3s, box-shadow .3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ach-card.ach-unlocked {
+      border-color: rgba(255,200,0,0.55);
+      background: rgba(40,25,0,0.8);
+      box-shadow: 0 0 12px rgba(255,200,0,0.15), inset 0 0 12px rgba(255,180,0,0.04);
+    }
+    .ach-card.ach-locked { opacity: .35; }
+
+    .ach-card-icon { font-size: 22px; flex-shrink: 0; }
+    .ach-card-body { min-width: 0; }
+    .ach-card-name {
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ach-card-hint { font-size: 9px; color: var(--muted); margin-top: 1px; }
+
+    .ach-card.ach-unlocked .ach-card-name { color: var(--gold); }
+    .ach-check {
+      position: absolute;
+      top: 5px; right: 7px;
+      font-size: 10px;
+      color: var(--gold);
+      display: none;
+    }
+    .ach-unlocked .ach-check { display: block; }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 6px 2px 4px;
+    }
+
+    #center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 18px 12px 14px;
+      overflow-y: auto;
+      gap: 0;
+      background: radial-gradient(ellipse at 50% 30%, #2a1400 0%, #100500 70%);
+    }
+
+    #score-block {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    #burger-count {
+      font-family: 'Fredoka One', cursive;
+      font-size: 48px;
+      line-height: 1;
+      color: var(--yellow);
+      text-shadow: 0 3px 0 #7a4800, 0 0 28px rgba(255,210,0,0.35);
+    }
+    #burger-count-label { font-size: 13px; color: #cc8840; font-weight: 700; margin-top: 1px; }
+    #total-label { font-size: 10px; color: #6a4020; margin-top: 2px; }
+
+    #stat-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .stat-pill {
+      background: rgba(255,115,0,0.1);
+      border: 1px solid rgba(255,115,0,0.2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cc8840;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .stat-pill b { color: var(--yellow); }
+
+    #milestone-wrap {
+      width: 100%;
+      max-width: 310px;
+      margin-bottom: 12px;
+    }
+    #milestone-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    #ms-bar-bg {
+      height: 7px;
+      background: rgba(255,115,0,0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(255,115,0,0.2);
+      overflow: hidden;
+    }
+    #ms-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--orange), var(--yellow));
+      border-radius: 8px;
+      transition: width .4s ease;
+    }
+
+    #burger-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .ring-1 {
+      width: 248px; height: 248px;
+      border: 2px solid rgba(255,200,0,0.18);
+      animation: ring-pulse 2.4s ease-in-out infinite;
+    }
+    .ring-2 {
+      width: 272px; height: 272px;
+      border: 1px solid rgba(255,140,0,0.09);
+      animation: ring-pulse 2.4s ease-in-out infinite .6s;
+    }
+    @keyframes ring-pulse {
+      0%,100% { transform: scale(1); opacity: .5; }
+      50%      { transform: scale(1.05); opacity: 1; }
+    }
+
+    #burger-btn {
+      width: 210px; height: 210px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 50%;
+      padding: 0;
+      transition: transform .08s, filter .08s;
+      filter: drop-shadow(0 8px 24px rgba(255,115,0,0.45));
+      position: relative;
+      z-index: 2;
+    }
+    #burger-btn:hover {
+      filter: drop-shadow(0 12px 32px rgba(255,210,0,0.55)) brightness(1.08);
+    }
+    #burger-btn:active { transform: scale(.92); }
+
+    #burger-btn svg {
+      width: 100%; height: 100%;
+      animation: bfloat 3s ease-in-out infinite;
+    }
+    @keyframes bfloat {
+      0%,100% { transform: translateY(0) rotate(-1.5deg); }
+      50%      { transform: translateY(-9px) rotate(1.5deg); }
+    }
+
+    .cp {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'Fredoka One', cursive;
+      font-size: 18px;
+      color: var(--yellow);
+      text-shadow: 0 2px 0 #7a4800;
+      z-index: 900;
+      animation: cp-fly 1.1s ease forwards;
+    }
+    @keyframes cp-fly {
+      0%   { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-70px) scale(.6); }
+    }
+    .mini-b {
+      position: fixed;
+      pointer-events: none;
+      font-size: 22px;
+      z-index: 900;
+      animation: mb-fly .9s ease forwards;
+    }
+    @keyframes mb-fly {
+      0%   { opacity: 1; transform: translate(0,0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--tx),var(--ty)) scale(.2) rotate(420deg); }
+    }
+
+    #bldg-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+      max-width: 310px;
+    }
+    .bs-pill {
+      background: rgba(255,115,0,0.09);
+      border: 1px solid rgba(255,115,0,0.18);
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 10px;
+      color: #cc8840;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .bs-pill strong { color: #ffc860; }
+
+    #prestige-btn {
+      display: none;
+      margin-top: 12px;
+      background: linear-gradient(135deg, #5a00b0, #8800ee);
+      border: 1.5px solid rgba(200,100,255,0.6);
+      color: #fff;
+      font-family: 'Fredoka One', cursive;
+      font-size: 14px;
+      padding: 9px 28px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 0 18px rgba(140,0,255,0.4);
+    }
+    #prestige-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(180,60,255,0.6); }
+
+    #right-panel {
+      border-left: 1px solid var(--border);
+    }
+
+    .bldg-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: border-color .2s, transform .15s, box-shadow .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .bldg-card::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(120deg, rgba(255,180,0,0.06), transparent);
+      opacity: 0; transition: opacity .2s;
+    }
+    .bldg-card:hover:not(.bldg-locked)::after { opacity: 1; }
+    .bldg-card:hover:not(.bldg-locked) {
+      border-color: rgba(255,140,0,0.5);
+      transform: translateX(-3px);
+      box-shadow: 3px 0 0 var(--orange), 0 4px 16px rgba(255,115,0,0.18);
+    }
+    .bldg-card:active:not(.bldg-locked) { transform: scale(.97); }
+    .bldg-card.bldg-locked { opacity: .3; cursor: not-allowed; }
+    .bldg-card.bldg-can {
+      border-color: rgba(255,200,0,0.45);
+      box-shadow: 0 0 0 1px rgba(255,200,0,0.12);
+    }
+    .bldg-card.bldg-can .bldg-cost { color: var(--green) !important; }
+
+    .bldg-icon { font-size: 30px; flex-shrink: 0; }
+    .bldg-body { flex: 1; min-width: 0; }
+    .bldg-name { font-size: 12px; font-weight: 800; color: #fff; }
+    .bldg-desc { font-size: 10px; color: #cc9060; margin-top: 1px; line-height: 1.3; }
+    .bldg-cps  { font-size: 10px; color: #70cc88; margin-top: 2px; }
+    .bldg-cost { font-size: 11px; font-weight: 900; color: var(--yellow); margin-top: 3px; }
+
+    .bldg-count {
+      flex-shrink: 0;
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--orange) 0%, #cc5000 100%);
+      box-shadow: 0 2px 0 #882000;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    #toast {
+      position: fixed;
+      top: 66px; left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: linear-gradient(135deg, #281000, #3e1a00);
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px 22px;
+      font-size: 13px; font-weight: 800;
+      color: var(--gold);
+      z-index: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s, transform .3s;
+      box-shadow: 0 6px 24px rgba(255,200,0,0.2);
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #mflash {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      font-family: 'Fredoka One', cursive;
+      font-size: 72px;
+      color: var(--gold);
+      text-shadow: 0 0 30px #ff8c00, 0 0 70px #ff4400;
+      pointer-events: none;
+      z-index: 700;
+      opacity: 0;
+    }
+    #mflash.show { animation: mf-pop 1.3s ease forwards; }
+    @keyframes mf-pop {
+      0%   { opacity:1; transform:translate(-50%,-50%) scale(.4); }
+      25%  { opacity:1; transform:translate(-50%,-50%) scale(1.15); }
+      65%  { opacity:.9; transform:translate(-50%,-50%) scale(1); }
+      100% { opacity:0; transform:translate(-50%,-65%) scale(.85); }
+    }
+
+    .golden-b {
+      position: fixed;
+      font-size: 48px;
+      cursor: pointer;
+      z-index: 600;
+      filter: drop-shadow(0 0 12px gold);
+      animation: gb-appear 8s ease forwards;
+      transition: transform .1s;
+    }
+    .golden-b:hover { transform: scale(1.25); }
+    @keyframes gb-appear {
+      0%   { opacity:0; transform:scale(0) rotate(0deg); }
+      10%  { opacity:1; transform:scale(1.1) rotate(18deg); }
+      20%  { transform:scale(1) rotate(0deg); }
+      80%  { opacity:1; }
+      100% { opacity:0; transform:scale(0); }
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake { animation: shake .35s ease; }
+
+    @keyframes shimmer {
+      0%,100% { box-shadow: 0 0 0 1px rgba(255,200,0,0.12); }
+      50%      { box-shadow: 0 0 14px rgba(255,200,0,0.45), 0 0 0 1px rgba(255,200,0,0.35); }
+    }
+    .bldg-can { animation: shimmer 2s infinite; }
+    .upg-can  { animation: shimmer 2s infinite; }
+
+    @keyframes ppulse {
+      0%,100% { box-shadow: 0 0 18px rgba(140,0,255,.4); }
+      50%      { box-shadow: 0 0 35px rgba(180,60,255,.7); }
+    }
+    #prestige-btn { animation: ppulse 2.2s infinite; }
+
+    @media (max-width: 860px) {
+      #columns { grid-template-columns: 1fr; grid-template-rows: auto; overflow-y: auto; }
+      #left-panel, #right-panel { max-height: none; border: none; border-top: 1px solid var(--border); }
+      #center { overflow: visible; }
+      html, body { overflow: auto; }
+      #burger-btn { width: 180px; height: 180px; }
+    }
+  </style>
+</head>
+<body>
+<div id="shell">
+
+  <!-- ══ TOPBAR ══ -->
+  <div id="topbar">
+    <div class="top-logo">🍔 Burger Clicker</div>
+    <div class="top-divider"></div>
+    <div class="top-stat">
+      <span class="label">🏭 / сек</span>
+      <span class="value" id="t-bps">0</span>
+    </div>
+    <div class="top-stat">
+      <span class="label">🖱️ / клик</span>
+      <span class="value" id="t-bpc">1</span>
+    </div>
+    <div class="top-stat">
+      <span class="label">🔥 Серия</span>
+      <span class="value" id="t-str">0</span>
+    </div>
+    <div class="top-spacer"></div>
+    <div class="top-stat">
+      <span class="label">⭐ Престиж</span>
+      <span class="value" id="t-pre">×1.0</span>
+    </div>
+  </div>
+
+  <!-- ══ COLUMNS ══ -->
+  <div id="columns">
+
+    <!-- ── LEFT: UPGRADES + ACHIEVEMENTS ── -->
+    <div class="panel" id="left-panel">
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('upgrades')">⚡ Улучшения</button>
+        <button class="tab-btn"        onclick="switchTab('achievements')">🏆 Достижения</button>
+      </div>
+      <div class="panel-body" id="left-body">
+
+        <!-- UPGRADES TAB -->
+        <div class="tab-pane active" id="tab-upgrades">
+          <div class="section-label">Клик</div>
+          <div id="upg-click"></div>
+          <div class="section-label" style="margin-top:6px;">Здания</div>
+          <div id="upg-mult"></div>
+          <div class="section-label" style="margin-top:6px;">Глобально</div>
+          <div id="upg-global"></div>
+        </div>
+
+        <!-- ACHIEVEMENTS TAB -->
+        <div class="tab-pane" id="tab-achievements">
+          <div class="section-label">Бургеры</div>
+          <div class="ach-grid" id="ach-burgers"></div>
+          <div class="section-label" style="margin-top:8px;">Здания и клики</div>
+          <div class="ach-grid" id="ach-builds"></div>
+          <div class="section-label" style="margin-top:8px;">Особые</div>
+          <div class="ach-grid" id="ach-special"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CENTER ── -->
+    <div id="center">
+
+      <!-- Score -->
+      <div id="score-block">
+        <div id="burger-count">0</div>
+        <div id="burger-count-label">🍔 бургеров</div>
+        <div id="total-label">Всего произведено: <span id="total-val">0</span></div>
+      </div>
+
+      <!-- Stat pills -->
+      <div id="stat-row">
+        <div class="stat-pill">⚡ Множитель серии: <b id="s-mult">×1.00</b></div>
+        <div class="stat-pill">🏗️ Зданий: <b id="s-bldg">0</b></div>
+      </div>
+
+      <!-- Milestone -->
+      <div id="milestone-wrap">
+        <div id="milestone-row">
+          <span>Прогресс</span>
+          <span>Цель: <b id="ms-next">100</b></span>
+        </div>
+        <div id="ms-bar-bg"><div id="ms-bar" style="width:0%"></div></div>
+      </div>
+
+      <!-- Burger -->
+      <div id="burger-wrap">
+        <div class="ring ring-1"></div>
+        <div class="ring ring-2"></div>
+        <button id="burger-btn" onclick="clickBurger(event)" title="Кликай!">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="100" cy="187" rx="66" ry="10" fill="rgba(0,0,0,0.28)"/>
+            <ellipse cx="100" cy="162" rx="73" ry="18" fill="#b86c10"/>
+            <ellipse cx="100" cy="156" rx="73" ry="18" fill="#d98820"/>
+            <ellipse cx="100" cy="152" rx="73" ry="10" fill="#f0a030"/>
+            <ellipse cx="100" cy="140" rx="76" ry="9"  fill="#228a14"/>
+            <path d="M26,140 Q41,129 56,140 Q71,129 86,140 Q101,129 116,140 Q131,129 146,140 Q161,129 174,140"
+                  fill="none" stroke="#30c020" stroke-width="7" stroke-linecap="round"/>
+            <ellipse cx="100" cy="128" rx="71" ry="8"  fill="#aa1e00"/>
+            <ellipse cx="100" cy="124" rx="71" ry="8"  fill="#dd2828"/>
+            <rect x="26" y="109" width="148" height="14" rx="3" fill="#f5c018"/>
+            <polygon points="26,123 42,137 26,137" fill="#f5c018"/>
+            <polygon points="174,123 158,137 174,137" fill="#f5c018"/>
+            <ellipse cx="100" cy="107" rx="72" ry="13" fill="#3e1a00"/>
+            <ellipse cx="100" cy="103" rx="72" ry="13" fill="#5e2c0c"/>
+            <ellipse cx="100" cy="99"  rx="72" ry="9"  fill="#6e3210"/>
+            <line x1="58"  y1="95" x2="78"  y2="103" stroke="#2a0e00" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="88"  y1="93" x2="108" y2="103" stroke="#2a0e00" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="118" y1="95" x2="138" y2="103" stroke="#2a0e00" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="100" cy="87" rx="69" ry="7" fill="#c0a0e0"/>
+            <path d="M33,87 Q51,79 69,87 Q87,79 105,87 Q123,79 141,87 Q157,79 167,87"
+                  fill="none" stroke="#9870c0" stroke-width="4.5" stroke-linecap="round"/>
+            <ellipse cx="100" cy="74"  rx="72" ry="17" fill="#b86c10"/>
+            <ellipse cx="100" cy="60"  rx="72" ry="27" fill="#d98820"/>
+            <ellipse cx="100" cy="56"  rx="71" ry="25" fill="#f0a030"/>
+            <ellipse cx="87" cy="45" rx="36" ry="13" fill="rgba(255,225,130,0.32)"/>
+            <ellipse cx="74"  cy="49" rx="5.5" ry="2.8" fill="#fffbe8" transform="rotate(-18,74,49)"/>
+            <ellipse cx="100" cy="37" rx="5.5" ry="2.8" fill="#fffbe8" transform="rotate(8,100,37)"/>
+            <ellipse cx="127" cy="47" rx="5.5" ry="2.8" fill="#fffbe8" transform="rotate(22,127,47)"/>
+            <ellipse cx="87"  cy="62" rx="4.5" ry="2.2" fill="#fffbe8" transform="rotate(-8,87,62)"/>
+            <ellipse cx="114" cy="60" rx="4.5" ry="2.2" fill="#fffbe8" transform="rotate(14,114,60)"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Buildings owned summary -->
+      <div id="bldg-summary"></div>
+
+      <!-- Prestige -->
+      <button id="prestige-btn" onclick="doPrestige()">
+        ✨ ПРЕСТИЖ ×<span id="pre-val">1.5</span> — Начать заново
+      </button>
+    </div>
+
+    <!-- ── RIGHT: BUILDINGS ── -->
+    <div class="panel" id="right-panel">
+      <div class="panel-header">
+        <div class="panel-title">🏪 Бизнес</div>
+        <div class="panel-subtitle">Пассивный доход бургеров в секунду</div>
+      </div>
+      <div class="panel-body">
+        <div id="buildings-list"></div>
+      </div>
+    </div>
+
+  </div><!-- /columns -->
+</div><!-- /shell -->
+
+<!-- Overlays -->
+<div id="toast"></div>
+<div id="mflash"></div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════
+//  ДАННЫЕ ИГРЫ (БЕЗ ИЗМЕНЕНИЙ)
+// ════════════════════════════════════════════════════
+
+const BUILDINGS = [
+  { id:'kid',        name:'Ребёнок-повар',      icon:'👦', desc:'Лепит бургеры с азартом',       baseCost:15,       baseCps:0.1   },
+  { id:'grill',      name:'Домашний гриль',      icon:'🔥', desc:'Горит страстью к мясу',          baseCost:100,      baseCps:0.5   },
+  { id:'truck',      name:'Фудтрак',             icon:'🚚', desc:'Колесит по всему городу',        baseCost:500,      baseCps:2     },
+  { id:'kitchen',    name:'Ресторанная кухня',   icon:'🍳', desc:'Шеф-повар во всю мощь',          baseCost:2000,     baseCps:8     },
+  { id:'cafe',       name:'Кафе',                icon:'☕', desc:'Уютное место с очередью',        baseCost:8000,     baseCps:25    },
+  { id:'restaurant', name:'Ресторан',             icon:'🍽️', desc:'Мишленовские бургеры',           baseCost:30000,    baseCps:80    },
+  { id:'factory',    name:'Бургер-завод',         icon:'🏭', desc:'Промышленный масштаб',           baseCost:100000,   baseCps:250   },
+  { id:'franchise',  name:'Франшиза',             icon:'🌐', desc:'Сеть по всей стране',            baseCost:400000,   baseCps:800   },
+  { id:'lab',        name:'Лаборатория',          icon:'🔬', desc:'Научные котлеты из пробирки',    baseCost:1500000,  baseCps:2500  },
+  { id:'portal',     name:'Бургер-портал',        icon:'🌀', desc:'Доставка из параллельных миров', baseCost:6000000,  baseCps:8000  },
+];
+
+const UPGRADES = [
+  { id:'u1',  name:'Острый соус',        icon:'🌶️', desc:'+1 к каждому клику',            cost:50,       type:'click',  value:1,    tag:'click'  },
+  { id:'u2',  name:'Двойная котлета',    icon:'🥩', desc:'+5 к каждому клику',            cost:300,      type:'click',  value:5,    tag:'click'  },
+  { id:'u3',  name:'Золотая булочка',    icon:'🌟', desc:'+20 к каждому клику',           cost:2000,     type:'click',  value:20,   tag:'click'  },
+  { id:'u4',  name:'Секретный рецепт',   icon:'📜', desc:'+100 к каждому клику',          cost:15000,    type:'click',  value:100,  tag:'click'  },
+  { id:'u5',  name:'Руки чемпиона',      icon:'👐', desc:'+500 к каждому клику',          cost:100000,   type:'click',  value:500,  tag:'click'  },
+  { id:'u6',  name:'Кибер-перчатки',     icon:'🤖', desc:'+2000 к каждому клику',         cost:750000,   type:'click',  value:2000, tag:'click'  },
+  { id:'u7',  name:'Турбо-гриль',        icon:'♨️', desc:'Гриль производит в 2× больше',  cost:800,      type:'mult',   value:2,    tag:'mult',  target:'grill'      },
+  { id:'u8',  name:'Форсированный трак', icon:'⚡', desc:'Фудтрак производит в 2× больше',cost:5000,     type:'mult',   value:2,    tag:'mult',  target:'truck'      },
+  { id:'u9',  name:'Звёздный шеф',       icon:'⭐', desc:'Кухня производит в 2× больше',  cost:20000,    type:'mult',   value:2,    tag:'mult',  target:'kitchen'    },
+  { id:'u10', name:'Кофе-инжектор',      icon:'☕', desc:'Кафе производит в 2× больше',   cost:80000,    type:'mult',   value:2,    tag:'mult',  target:'cafe'       },
+  { id:'u11', name:'VIP-зал',            icon:'💎', desc:'Ресторан в 2× продуктивнее',    cost:300000,   type:'mult',   value:2,    tag:'mult',  target:'restaurant' },
+  { id:'u12', name:'Автоматизация',      icon:'⚙️', desc:'Завод производит в 3× больше',  cost:1000000,  type:'mult',   value:3,    tag:'mult',  target:'factory'    },
+  { id:'u13', name:'Мировая сеть',       icon:'🌍', desc:'Франшиза в 3× продуктивнее',    cost:5000000,  type:'mult',   value:3,    tag:'mult',  target:'franchise'  },
+  { id:'u14', name:'Рекламный ролик',    icon:'📢', desc:'Всё производство ×1.5',         cost:50000,    type:'global', value:1.5,  tag:'global' },
+  { id:'u15', name:'Фестиваль бургеров', icon:'🎉', desc:'Всё производство ×2',           cost:500000,   type:'global', value:2,    tag:'global' },
+  { id:'u16', name:'Бургер-легенда',     icon:'👑', desc:'Всё производство ×5',           cost:5000000,  type:'global', value:5,    tag:'global' },
+];
+
+const ACHIEVEMENTS = [
+  { id:'a1',  group:'burgers', name:'Первый бургер',  icon:'🍔', hint:'1 бургер',    req: G => G.total >= 1        },
+  { id:'a2',  group:'burgers', name:'100 бургеров',   icon:'💯', hint:'100 бургеров',req: G => G.total >= 100      },
+  { id:'a3',  group:'burgers', name:'1000 бургеров',  icon:'🔥', hint:'1 000',       req: G => G.total >= 1000     },
+  { id:'a4',  group:'burgers', name:'Миллионер',      icon:'💰', hint:'1 000 000',   req: G => G.total >= 1e6      },
+  { id:'a5',  group:'burgers', name:'Миллиардер',     icon:'🤑', hint:'1 000 000 000',req:G => G.total >= 1e9      },
+  { id:'a6',  group:'builds',  name:'Первый бизнес',  icon:'🏪', hint:'1 здание',    req: G => totalBldg() >= 1    },
+  { id:'a7',  group:'builds',  name:'10 заведений',   icon:'🏢', hint:'10 зданий',   req: G => totalBldg() >= 10   },
+  { id:'a8',  group:'builds',  name:'50 заведений',   icon:'🌆', hint:'50 зданий',   req: G => totalBldg() >= 50   },
+  { id:'a9',  group:'builds',  name:'Кликер-мастер',  icon:'🖱️', hint:'100 кликов',  req: G => G.clicks >= 100     },
+  { id:'a10', group:'builds',  name:'Суперкликер',    icon:'⚡', hint:'1000 кликов', req: G => G.clicks >= 1000    },
+  { id:'a11', group:'special', name:'Серия ×10',      icon:'🎯', hint:'Серия 10',    req: G => G.maxStreak >= 10   },
+  { id:'a12', group:'special', name:'Серия ×50',      icon:'🌟', hint:'Серия 50',    req: G => G.maxStreak >= 50   },
+  { id:'a13', group:'special', name:'Золотой бургер', icon:'✨', hint:'1 золотой',   req: G => G.goldenClicks >= 1 },
+  { id:'a14', group:'special', name:'Престиж',        icon:'🌈', hint:'1 престиж',   req: G => G.prestiges >= 1    },
+];
+
+const MILESTONES = [100,500,1000,5000,10000,50000,100000,500000,1e6,5e6,1e7,5e7,1e8,1e9,1e10];
+
+// ════════════════════════════════════════════════════
+//  СОСТОЯНИЕ ИГРЫ
+// ════════════════════════════════════════════════════
+
+let G = {
+  burgers:0, total:0, clicks:0,
+  perClick:1, globalMult:1,
+  buildings:{}, bldgMult:{},
+  upgrades:{}, achievements:{},
+  streak:0, maxStreak:0, lastClick:0,
+  goldenClicks:0, prestiges:0, prestigeMult:1,
+  msIdx:0,
+};
+
+BUILDINGS.forEach(b  => { G.buildings[b.id] = 0; G.bldgMult[b.id] = 1; });
+UPGRADES.forEach(u   => { G.upgrades[u.id]  = false; });
+ACHIEVEMENTS.forEach(a=> { G.achievements[a.id] = false; });
+
+const SK = 'bc_v3';
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SK)||'null');
+    if (s) Object.assign(G, s);
+  } catch(e){}
+}
+function save() { localStorage.setItem(SK, JSON.stringify(G)); }
+load();
+
+// ════════════════════════════════════════════════════
+//  ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ════════════════════════════════════════════════════
+
+function fmt(n) {
+  if (n < 0) return '0';
+  if (n >= 1e15) return (n/1e15).toFixed(2)+'Кв';
+  if (n >= 1e12) return (n/1e12).toFixed(2)+'Тр';
+  if (n >= 1e9)  return (n/1e9 ).toFixed(2)+'М₃';
+  if (n >= 1e6)  return (n/1e6 ).toFixed(2)+'М';
+  if (n >= 1e3)  return (n/1e3 ).toFixed(1)+'К';
+  return Math.floor(n).toLocaleString('ru');
+}
+
+function calcBPS() {
+  let bps = 0;
+  BUILDINGS.forEach(b => bps += b.baseCps * G.buildings[b.id] * G.bldgMult[b.id]);
+  return bps * G.globalMult * G.prestigeMult;
+}
+function calcCost(b) { return Math.ceil(b.baseCost * Math.pow(1.15, G.buildings[b.id])); }
+function totalBldg() { return Object.values(G.buildings).reduce((a,v)=>a+v,0); }
+
+// ════════════════════════════════════════════════════
+//  КЛИК ПО БУРГЕРУ
+// ════════════════════════════════════════════════════
+
+function clickBurger(e) {
+  const now = Date.now();
+  if (now - G.lastClick < 700) G.streak = Math.min(G.streak+1, 100);
+  else G.streak = Math.max(0, G.streak-3);
+  G.lastClick   = now;
+  G.maxStreak   = Math.max(G.maxStreak, G.streak);
+
+  const bps      = calcBPS();
+  const strBonus = 1 + G.streak * 0.02;
+  const earned   = (G.perClick + bps * 0.05) * strBonus * G.prestigeMult;
+  G.burgers += earned; G.total += earned; G.clicks++;
+
+  spawnCP(e, earned);
+  if (Math.random() < 0.3) spawnMB(e);
+  pulseBtn();
+}
+
+function spawnCP(e, val) {
+  const el = document.createElement('div');
+  el.className = 'cp';
+  el.textContent = '+' + fmt(val);
+  el.style.left = (e.clientX + (Math.random()-.5)*36) + 'px';
+  el.style.top  = (e.clientY - 8) + 'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 1100);
+}
+function spawnMB(e) {
+  const el = document.createElement('div');
+  el.className = 'mini-b';
+  el.textContent = '🍔';
+  el.style.left = e.clientX + 'px';
+  el.style.top  = e.clientY + 'px';
+  el.style.setProperty('--tx', ((Math.random()-.5)*110)+'px');
+  el.style.setProperty('--ty', (-(55+Math.random()*75))+'px');
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+function pulseBtn() {
+  const b = document.getElementById('burger-btn');
+  b.style.transform = 'scale(.91)';
+  setTimeout(()=>b.style.transform='', 80);
+}
+
+// ════════════════════════════════════════════════════
+//  ПОКУПКА
+// ════════════════════════════════════════════════════
+
+function buyBuilding(id) {
+  const b = BUILDINGS.find(x=>x.id===id);
+  const cost = calcCost(b);
+  if (G.burgers < cost) { shake('bc-'+id); return; }
+  G.burgers -= cost;
+  G.buildings[id]++;
+  toast(`🏪 ${b.name} куплен! (${G.buildings[id]})`);
+}
+
+function buyUpgrade(id) {
+  const u = UPGRADES.find(x=>x.id===id);
+  if (!u || G.upgrades[id]) return;
+  if (G.burgers < u.cost) { shake('uc-'+id); return; }
+  G.burgers -= u.cost;
+  G.upgrades[id] = true;
+  if (u.type==='click')  G.perClick           += u.value;
+  if (u.type==='mult')   G.bldgMult[u.target] *= u.value;
+  if (u.type==='global') { G.globalMult        *= u.value; flash('×'+u.value); }
+  toast(`⚡ ${u.name} активировано!`);
+}
+
+function shake(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+// ════════════════════════════════════════════════════
+//  ПРЕСТИЖ
+// ════════════════════════════════════════════════════
+
+function doPrestige() {
+  if (!confirm('✨ Сброс прогресса ради постоянного множителя?')) return;
+  G.prestiges++;
+  G.prestigeMult = 1 + G.prestiges * 0.5;
+  G.burgers=0; G.total=0; G.clicks=0; G.perClick=1; G.globalMult=1; G.streak=0; G.msIdx=0;
+  BUILDINGS.forEach(b=>{ G.buildings[b.id]=0; G.bldgMult[b.id]=1; });
+  UPGRADES.forEach(u=>{ G.upgrades[u.id]=false; });
+  flash('ПРЕСТИЖ!');
+  toast(`🌈 Престиж ${G.prestiges}! Множитель ×${G.prestigeMult.toFixed(1)}`);
+}
+
+// ════════════════════════════════════════════════════
+//  ЗОЛОТОЙ БУРГЕР
+// ════════════════════════════════════════════════════
+
+function spawnGolden() {
+  const el = document.createElement('div');
+  el.className = 'golden-b';
+  el.textContent = '🌟';
+  el.style.left = (15+Math.random()*65)+'%';
+  el.style.top  = (15+Math.random()*60)+'%';
+  el.title = 'Кликни на золотой бургер!';
+  el.onclick = () => {
+    const bonus = Math.max(200, Math.floor(calcBPS()*60));
+    G.burgers += bonus; G.total += bonus; G.goldenClicks++;
+    el.remove();
+    flash('🌟 +'+fmt(bonus));
+    toast('🌟 Золотой бургер! +'+fmt(bonus)+' бургеров!');
+  };
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 8000);
+}
+(function schedGolden() {
+  setTimeout(()=>{ spawnGolden(); schedGolden(); }, 30000+Math.random()*60000);
+})();
+
+// ════════════════════════════════════════════════════
+//  УВЕДОМЛЕНИЯ
+// ════════════════════════════════════════════════════
+
+function flash(txt) {
+  const el = document.getElementById('mflash');
+  el.textContent = txt;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+
+let _toastTmr;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_toastTmr);
+  _toastTmr = setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+// ════════════════════════════════════════════════════
+//  ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+// ════════════════════════════════════════════════════
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active', (tab==='upgrades'&&i===0)||(tab==='achievements'&&i===1));
+  });
+  document.querySelectorAll('.tab-pane').forEach(p=>{
+    p.classList.toggle('active', p.id==='tab-'+tab);
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  ОТРИСОВКА
+// ════════════════════════════════════════════════════
+
+function renderUpgrades() {
+  const containers = { click:'upg-click', mult:'upg-mult', global:'upg-global' };
+  Object.values(containers).forEach(id=>{ document.getElementById(id).innerHTML=''; });
+
+  UPGRADES.forEach(u => {
+    const bought  = G.upgrades[u.id];
+    const canBuy  = !bought && G.burgers >= u.cost;
+    const visible = bought || G.total >= u.cost * 0.08;
+
+    const el = document.createElement('div');
+    el.id = 'uc-'+u.id;
+    el.className = [
+      'upg-card',
+      !visible ? 'upg-locked' : '',
+      bought   ? 'upg-bought' : '',
+      canBuy   ? 'upg-can'   : '',
+    ].join(' ').trim();
+
+    const tagClass = {click:'tag-click', mult:'tag-mult', global:'tag-global'}[u.tag] || '';
+    el.innerHTML = `
+      <div class="upg-icon">${u.icon}</div>
+      <div class="upg-body">
+        <div class="upg-name">${u.name}</div>
+        <div class="upg-desc">${u.desc}</div>
+        <div class="upg-price ${bought?'bought-label':''}">
+          ${bought ? '✅ Куплено' : '🍔 '+fmt(u.cost)}
+        </div>
+      </div>
+      <div class="upg-tag ${tagClass}">${u.tag==='click'?'Клик':u.tag==='mult'?'×Здание':'×Все'}</div>`;
+
+    if (!bought && visible) el.onclick = ()=>buyUpgrade(u.id);
+    document.getElementById(containers[u.type]).appendChild(el);
+  });
+}
+
+function renderBuildings() {
+  const list = document.getElementById('buildings-list');
+  list.innerHTML = '';
+  BUILDINGS.forEach(b => {
+    const owned  = G.buildings[b.id];
+    const cost   = calcCost(b);
+    const canBuy = G.burgers >= cost;
+    const vis    = owned > 0 || G.total >= b.baseCost * 0.08;
+    const cps    = (b.baseCps * G.bldgMult[b.id] * G.globalMult * G.prestigeMult).toFixed(2);
+
+    const el = document.createElement('div');
+    el.id = 'bc-'+b.id;
+    el.className = ['bldg-card', !vis?'bldg-locked':'', canBuy&&vis?'bldg-can':''].join(' ').trim();
+    el.innerHTML = `
+      <div class="bldg-icon">${b.icon}</div>
+      <div class="bldg-body">
+        <div class="bldg-name">${b.name}</div>
+        <div class="bldg-desc">${b.desc}</div>
+        <div class="bldg-cps">📈 ${cps}/сек каждый</div>
+        <div class="bldg-cost">🍔 ${fmt(cost)}</div>
+      </div>
+      <div class="bldg-count">${owned}</div>`;
+    if (vis) el.onclick = ()=>buyBuilding(b.id);
+    list.appendChild(el);
+  });
+}
+
+function renderAchievements() {
+  const groups = { burgers:'ach-burgers', builds:'ach-builds', special:'ach-special' };
+  Object.values(groups).forEach(id=>{ document.getElementById(id).innerHTML=''; });
+
+  ACHIEVEMENTS.forEach(a => {
+    const unlocked = G.achievements[a.id];
+    const el = document.createElement('div');
+    el.className = 'ach-card ' + (unlocked ? 'ach-unlocked' : 'ach-locked');
+    el.title = a.name + ' — ' + a.hint;
+    el.innerHTML = `
+      <div class="ach-card-icon">${a.icon}</div>
+      <div class="ach-card-body">
+        <div class="ach-card-name">${a.name}</div>
+        <div class="ach-card-hint">${a.hint}</div>
+      </div>
+      <div class="ach-check">✓</div>`;
+    document.getElementById(groups[a.group]).appendChild(el);
+  });
+}
+
+function renderSummary() {
+  const wrap = document.getElementById('bldg-summary');
+  wrap.innerHTML = '';
+  BUILDINGS.forEach(b=>{
+    if (!G.buildings[b.id]) return;
+    const p = document.createElement('div');
+    p.className = 'bs-pill';
+    p.innerHTML = `${b.icon} <strong>${G.buildings[b.id]}</strong>`;
+    p.title = b.name;
+    wrap.appendChild(p);
+  });
+}
+
+function checkAchievements() {
+  let changed = false;
+  ACHIEVEMENTS.forEach(a=>{
+    if (!G.achievements[a.id] && a.req(G)) {
+      G.achievements[a.id] = true;
+      changed = true;
+      toast(`🏆 Достижение: ${a.icon} ${a.name}!`);
+    }
+  });
+  if (changed) renderAchievements();
+}
+
+function checkMilestone() {
+  const tgt = MILESTONES[G.msIdx];
+  if (!tgt) return;
+  const pct = Math.min(100, G.total/tgt*100);
+  document.getElementById('ms-bar').style.width  = pct+'%';
+  document.getElementById('ms-next').textContent = fmt(tgt);
+  if (G.total >= tgt) G.msIdx = Math.min(G.msIdx+1, MILESTONES.length-1);
+}
+
+function updateTopbar() {
+  const bps = calcBPS();
+  document.getElementById('t-bps').textContent = fmt(bps);
+  document.getElementById('t-bpc').textContent = fmt(G.perClick * G.prestigeMult);
+  document.getElementById('t-str').textContent = G.streak;
+  document.getElementById('t-pre').textContent = '×'+G.prestigeMult.toFixed(1);
+}
+
+function updateCenter() {
+  const bps = calcBPS();
+  document.getElementById('burger-count').textContent = fmt(G.burgers);
+  document.getElementById('total-val').textContent    = fmt(G.total);
+  document.getElementById('s-mult').textContent       = '×'+(1+G.streak*0.02).toFixed(2);
+  document.getElementById('s-bldg').textContent       = totalBldg();
+
+  const pb = document.getElementById('prestige-btn');
+  if (G.total >= 1000000) {
+    pb.style.display = 'block';
+    document.getElementById('pre-val').textContent = (1+(G.prestiges+1)*0.5).toFixed(1);
+  } else {
+    pb.style.display = 'none';
+  }
+}
+
+let _lastRender = 0;
+function tick() {
+  const now = Date.now();
+  const dt  = (now - (_lastTick||now)) / 1000;
+  _lastTick = now;
+
+  const earned = calcBPS() * dt;
+  G.burgers += earned; G.total += earned;
+
+  if (now - G.lastClick > 1800) G.streak = Math.max(0, G.streak - 0.5);
+
+  updateTopbar();
+  updateCenter();
+  checkMilestone();
+  checkAchievements();
+  renderSummary();
+
+  if (now - _lastRender > 250) {
+    _lastRender = now;
+    renderBuildings();
+    renderUpgrades();
+    save();
+  }
+
+  requestAnimationFrame(tick);
+}
+let _lastTick = Date.now();
+
+// ════════════════════════════════════════════════════
+//  УПРАВЛЕНИЕ С КЛАВИАТУРЫ
+// ════════════════════════════════════════════════════
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+    e.preventDefault();
+    const r = document.getElementById('burger-btn').getBoundingClientRect();
+    clickBurger({ clientX: r.left+r.width/2, clientY: r.top+r.height/2 });
+  }
+});
+
+// ════════════════════════════════════════════════════
+//  ЗАПУСК
+// ════════════════════════════════════════════════════
+
+renderAchievements();
+renderBuildings();
+renderUpgrades();
+updateTopbar();
+updateCenter();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
